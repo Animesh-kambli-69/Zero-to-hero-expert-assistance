@@ -12,7 +12,9 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "uploads"
     COOKIE_SECURE: bool = False  # Set True in HTTPS production (Day 3)
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(
+        env_file=(".env", ".env.local"), env_file_encoding="utf-8"
+    )
 
 
 settings = Settings()
