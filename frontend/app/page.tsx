@@ -39,10 +39,10 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild size="sm">
+          <Button size="sm">
             <Link href="/tasks"><Plus className="h-4 w-4 mr-1" /> New Task</Link>
           </Button>
-          <Button asChild variant="outline" size="sm">
+          <Button  variant="outline" size="sm">
             <Link href="/chat"><Sparkles className="h-4 w-4 mr-1" /> Ask AI</Link>
           </Button>
         </div>
