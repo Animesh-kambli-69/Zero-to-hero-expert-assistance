@@ -1,10 +1,8 @@
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Literal
-from uuid import uuid4
-from bson import ObjectId
+import re
+import uuid
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
-from pydantic import BaseModel
 from app.core.config import settings
 from app.db.mongo import get_db
 from app.dependencies import get_current_user
@@ -12,98 +10,79 @@ from app.dependencies import get_current_user
 router = APIRouter(prefix="/api/documents", tags=["Documents"])
 
 ALLOWED_EXTENSIONS = {".pdf", ".txt", ".md"}
-MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+ALLOWED_CONTENT_TYPES = {"application/pdf", "text/plain", "text/markdown"}
+MAX_FILE_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
-class DocumentOut(BaseModel):
-    id: str
-    filename: str
-    content_type: str
-    size_bytes: int
-    status: Literal["uploaded", "indexed"]
-    owner_id: str
-    created_at: datetime
+def sanitize_filename(raw_name: str) -> str:
+    base = Path(raw_name).name
+    return re.sub(r"[^A-Za-z0-9._-]", "_", base)[:100] or "document"
 
 
-def serialize_document(doc: dict) -> DocumentOut:
-    return DocumentOut(
-        id=str(doc["_id"]),
-        filename=doc["filename"],
-        content_type=doc["content_type"],
-        size_bytes=doc["size_bytes"],
-        status=doc["status"],
-        owner_id=doc["owner_id"],
-        created_at=doc["created_at"],
-    )
-
-
-@router.get("", response_model=list[DocumentOut])
-async def list_documents(current_user: dict = Depends(get_current_user)):
-    db = get_db()
-    cursor = db.documents.find({"owner_id": current_user["id"]}).sort("created_at", -1)
-    docs = await cursor.to_list(length=100)
-    return [serialize_document(d) for d in docs]
-
-
-@router.post("/upload", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
+@router.post("/upload", status_code=status.HTTP_201_CREATED)
 async def upload_document(
     file: UploadFile = File(...),
     current_user: dict = Depends(get_current_user),
 ):
-    safe_name = Path(file.filename or "").name
-    if not safe_name:
-        raise HTTPException(status_code=400, detail="Filename is required.")
-
+    safe_name = sanitize_filename(file.filename or "upload.txt")
     ext = Path(safe_name).suffix.lower()
-    if ext not in ALLOWED_EXTENSIONS:
+    if ext not in ALLOWED_EXTENSIONS or file.content_type not in ALLOWED_CONTENT_TYPES:
         raise HTTPException(
             status_code=400,
-            detail="Unsupported file type. Allowed types: .pdf, .txt, .md.",
+            detail="Unsupported file type. Allowed: PDF, TXT, and Markdown (.md).",
         )
 
-    content = await file.read()
-    size_bytes = len(content)
-    if size_bytes == 0:
+    raw_bytes = await file.read()
+    if len(raw_bytes) == 0:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-    if size_bytes > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="File exceeds 10 MB limit.")
+    if len(raw_bytes) > MAX_FILE_BYTES:
+        raise HTTPException(status_code=413, detail="File exceeds 5 MB size limit.")
 
-    upload_dir = Path(settings.UPLOAD_DIR)
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    stored_name = f"{uuid4().hex}_{safe_name}"
-    storage_path = upload_dir / stored_name
-    storage_path.write_bytes(content)
+    # Day 1 local disk persistence adapter (swapped for GCS/S3 by Web/Cloud Team on Day 3)
+    owner_dir = Path(settings.UPLOAD_DIR) / current_user["id"]
+    owner_dir.mkdir(parents=True, exist_ok=True)
+    storage_key = f"{uuid.uuid4().hex}_{safe_name}"
+    target_path = owner_dir / storage_key
+    target_path.write_bytes(raw_bytes)
 
     db = get_db()
     now = datetime.now(timezone.utc)
     doc = {
         "filename": safe_name,
-        "stored_name": stored_name,
-        "content_type": file.content_type or "application/octet-stream",
-        "size_bytes": size_bytes,
+        "content_type": file.content_type,
+        "size_bytes": len(raw_bytes),
+        "storage_provider": "local_disk",
+        "storage_key": str(target_path),
         "status": "uploaded",
         "owner_id": current_user["id"],
         "created_at": now,
     }
     res = await db.documents.insert_one(doc)
-    doc["_id"] = res.inserted_id
-    return serialize_document(doc)
+    return {
+        "id": str(res.inserted_id),
+        "filename": doc["filename"],
+        "content_type": doc["content_type"],
+        "size_bytes": doc["size_bytes"],
+        "status": doc["status"],
+        "owner_id": doc["owner_id"],
+        "created_at": doc["created_at"],
+    }
 
 
-@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_document(document_id: str, current_user: dict = Depends(get_current_user)):
-    if not ObjectId.is_valid(document_id):
-        raise HTTPException(status_code=400, detail="Invalid document ID.")
-
+@router.get("")
+async def list_documents(current_user: dict = Depends(get_current_user)):
     db = get_db()
-    doc = await db.documents.find_one_and_delete(
-        {"_id": ObjectId(document_id), "owner_id": current_user["id"]}
-    )
-    if not doc:
-        raise HTTPException(status_code=404, detail="Document not found.")
-
-    stored_name = doc.get("stored_name")
-    if stored_name:
-        file_path = Path(settings.UPLOAD_DIR) / stored_name
-        if file_path.exists():
-            file_path.unlink()
+    cursor = db.documents.find({"owner_id": current_user["id"]}).sort("created_at", -1)
+    docs = await cursor.to_list(length=100)
+    return [
+        {
+            "id": str(d["_id"]),
+            "filename": d["filename"],
+            "content_type": d["content_type"],
+            "size_bytes": d["size_bytes"],
+            "status": d["status"],
+            "owner_id": d["owner_id"],
+            "created_at": d["created_at"],
+        }
+        for d in docs
+    ]
