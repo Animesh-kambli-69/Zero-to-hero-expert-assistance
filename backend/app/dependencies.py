@@ -1,49 +1,29 @@
 from bson import ObjectId
-from fastapi import Cookie, Header, HTTPException, status
-import jwt
-from jwt import InvalidTokenError
-from app.core.config import settings
+from fastapi import Cookie, HTTPException, status
 from app.db.mongo import get_db
+from app.services.auth_service import decode_access_token
 
 
-async def get_current_user(
-    access_token: str | None = Cookie(default=None),
-    authorization: str | None = Header(default=None),
-) -> dict:
-    token = access_token
-    if not token and authorization and authorization.lower().startswith("bearer "):
-        token = authorization.split(" ", 1)[1].strip()
-
-    if not token:
+async def get_current_user(access_token: str | None = Cookie(default=None)) -> dict:
+    if not access_token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated.",
+            detail="Authentication required.",
         )
 
-    try:
-        payload = jwt.decode(
-            token,
-            settings.JWT_SECRET_KEY,
-            algorithms=[settings.JWT_ALGORITHM],
-        )
-        user_id: str | None = payload.get("sub")
-        if not user_id or not ObjectId.is_valid(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid authentication token.",
-            )
-    except InvalidTokenError as exc:
+    user_id = decode_access_token(access_token)
+    if not user_id or not ObjectId.is_valid(user_id):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired authentication token.",
-        ) from exc
+            detail="Invalid or expired session.",
+        )
 
     db = get_db()
     user = await db.users.find_one({"_id": ObjectId(user_id)})
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found.",
+            detail="User account not found.",
         )
 
     return {

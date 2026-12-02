@@ -1,44 +1,34 @@
-from datetime import datetime, timedelta, timezone
-import bcrypt
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-import jwt
-from pydantic import BaseModel, Field
-from pymongo.errors import DuplicateKeyError
+from pydantic import BaseModel, EmailStr, Field
 from app.core.config import settings
 from app.db.mongo import get_db
 from app.dependencies import get_current_user
+from app.services.auth_service import (
+    create_access_token,
+    hash_password,
+    verify_password,
+)
 
-router = APIRouter(prefix="/api/auth", tags=["Auth"])
-
-
-class RegisterRequest(BaseModel):
-    full_name: str = Field(..., min_length=1, max_length=120)
-    email: str = Field(..., min_length=3, max_length=254)
-    password: str = Field(..., min_length=8, max_length=72)
-
-
-class LoginRequest(BaseModel):
-    email: str = Field(..., min_length=3, max_length=254)
-    password: str = Field(..., min_length=1, max_length=72)
+router = APIRouter(prefix="/api/auth", tags=["Authentication"])
+COOKIE_NAME = "access_token"
 
 
-class UserOut(BaseModel):
-    id: str
-    full_name: str
-    email: str
-    created_at: datetime
+class RegisterInput(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=100)
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
 
 
-def create_access_token(user_id: str) -> str:
-    now = datetime.now(timezone.utc)
-    expire = now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    payload = {"sub": user_id, "iat": now, "exp": expire}
-    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+class LoginInput(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=1, max_length=128)
 
 
-def set_auth_cookie(response: Response, token: str) -> None:
+def set_auth_cookie(response: Response, user_id: str) -> None:
+    token = create_access_token(user_id)
     response.set_cookie(
-        key="access_token",
+        key=COOKIE_NAME,
         value=token,
         httponly=True,
         secure=settings.COOKIE_SECURE,
@@ -48,68 +38,51 @@ def set_auth_cookie(response: Response, token: str) -> None:
     )
 
 
-def serialize_user(doc: dict) -> UserOut:
-    return UserOut(
-        id=str(doc["_id"]),
-        full_name=doc["full_name"],
-        email=doc["email"],
-        created_at=doc["created_at"],
-    )
-
-
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-async def register(payload: RegisterRequest, response: Response):
+@router.post("/register", status_code=status.HTTP_201_CREATED)
+async def register(payload: RegisterInput, response: Response):
     db = get_db()
     email = payload.email.strip().lower()
-    password_hash = bcrypt.hashpw(
-        payload.password.encode("utf-8"), bcrypt.gensalt()
-    ).decode("utf-8")
+    existing = await db.users.find_one({"email": email})
+    if existing:
+        raise HTTPException(status_code=409, detail="Email is already registered.")
 
     now = datetime.now(timezone.utc)
     doc = {
         "full_name": payload.full_name.strip(),
         "email": email,
-        "password_hash": password_hash,
+        "password_hash": hash_password(payload.password),
         "created_at": now,
     }
-    try:
-        res = await db.users.insert_one(doc)
-    except DuplicateKeyError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An account with this email already exists.",
-        ) from exc
-
-    doc["_id"] = res.inserted_id
-    token = create_access_token(str(res.inserted_id))
-    set_auth_cookie(response, token)
-    return serialize_user(doc)
+    res = await db.users.insert_one(doc)
+    user_id = str(res.inserted_id)
+    set_auth_cookie(response, user_id)
+    return {"id": user_id, "full_name": doc["full_name"], "email": email, "created_at": now}
 
 
-@router.post("/login", response_model=UserOut)
-async def login(payload: LoginRequest, response: Response):
+@router.post("/login")
+async def login(payload: LoginInput, response: Response):
     db = get_db()
     email = payload.email.strip().lower()
     user = await db.users.find_one({"email": email})
-    if not user or not bcrypt.checkpw(
-        payload.password.encode("utf-8"), user["password_hash"].encode("utf-8")
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
-        )
+    if not user or not verify_password(payload.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
 
-    token = create_access_token(str(user["_id"]))
-    set_auth_cookie(response, token)
-    return serialize_user(user)
+    user_id = str(user["_id"])
+    set_auth_cookie(response, user_id)
+    return {
+        "id": user_id,
+        "full_name": user["full_name"],
+        "email": user["email"],
+        "created_at": user["created_at"],
+    }
 
 
 @router.post("/logout")
 async def logout(response: Response):
-    response.delete_cookie(key="access_token", path="/")
+    response.delete_cookie(key=COOKIE_NAME, path="/")
     return {"success": True}
 
 
-@router.get("/me", response_model=UserOut)
-async def get_me(current_user: dict = Depends(get_current_user)):
-    return UserOut(**current_user)
+@router.get("/me")
+async def me(current_user: dict = Depends(get_current_user)):
+    return current_user
