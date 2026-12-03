@@ -37,14 +37,14 @@ You'll use two websites: **Google Cloud** (where the app runs, paid for by your 
 | 8 | Budget alert + cost check | 5 min |
 | 9 | Logs, scaling and rollback | 10 min |
 
-**Stuck?** Post your **checkpoint number** and the **exact error text** in the group.
+**Stuck?** Post your **checkpoint number** and the **exact error text** in the WhatsApp group.
 
 ---
 
 ## Checkpoint 0 · Credit, project, Cloud Shell
 
 1. Use a **personal Gmail account**, not your college account. College accounts are often blocked by their organisation's policies. You must be 18+ to use Cloud Shell; otherwise, pair up with a friend.
-2. Open the **credit link** the organisers share and accept it. This creates a *billing account* holding your $5. **You never need a card.** If any screen asks for a card, UPI or a "free trial" upgrade, **stop and call a mentor**.
+2. Open the **credit promo-code link** the organisers post in the **WhatsApp group**, sign in with that same personal Gmail, and accept it. This creates a *billing account* holding your $5. **You never need a card.** If any screen asks for a card, UPI or a "free trial" upgrade, **stop and call a mentor**.
 3. Open <https://console.cloud.google.com/projectcreate> and create a project named `expert-<your-roll-no>`. **Copy the Project ID** shown under the name. It may differ from the name.
 4. Go to **☰ → Billing → Link a billing account** and choose the account **the credit created**. If you also see an older billing account (for example from an earlier free trial with your card), do **not** pick it.
 5. Click the **Cloud Shell** icon `>_` at the top right, then **Authorize** when asked.
@@ -316,9 +316,10 @@ Then delete the Atlas cluster in Atlas if you don't want it any more.
 <summary><b>For organisers: before the event</b></summary>
 
 1. Participants clone `radheradhe01/Zero-to-hero-expert-assistance`, branch `cloud_Workshop_Day3`. Keep that repo public, don't rename or delete the branch, and keep the `git clone -b …` line in Checkpoint 2 matching it if either ever changes.
-2. Do one full dry run on a fresh project with a credit coupon: Checkpoints 0–8 take about 60–70 minutes for a first-timer.
-3. Atlas sometimes changes its sign-up screens. Re-check Checkpoint 1 the week before.
-4. Have mentors run `./deploy/07-cost-check.sh` on any laptop where someone is worried about cost.
-5. Run it locally on your own machine: `cd local && npm install && npm start` (Python + Node only), or `docker compose up --build` if you have Docker. Then open <http://localhost:3000>.
-6. Test 2b on at least one **Windows** laptop before the event: the local runner was tested on macOS only.
+2. The credit promo-code link reaches participants through the WhatsApp group: post it there at the start of Checkpoint 0, together with the link to this guide.
+3. Do one full dry run on a fresh project with a credit promo code: Checkpoints 0–8 take about 60–70 minutes for a first-timer.
+4. Atlas sometimes changes its sign-up screens. Re-check Checkpoint 1 the week before.
+5. Have mentors run `./deploy/07-cost-check.sh` on any laptop where someone is worried about cost.
+6. Run it locally on your own machine: `cd local && npm install && npm start` (Python + Node only), or `docker compose up --build` if you have Docker. Then open <http://localhost:3000>.
+7. Test 2b on at least one **Windows** laptop before the event: the local runner was tested on macOS only.
 </details>
