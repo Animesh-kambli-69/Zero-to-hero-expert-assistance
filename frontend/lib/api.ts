@@ -1,5 +1,8 @@
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+// Default: same origin ("/api/..."). next.config.ts forwards /api/* to FastAPI,
+// so the login cookie stays first-party both locally and on Cloud Run.
+// Set NEXT_PUBLIC_API_URL only if you really want the browser to call the API
+// directly (then CORS + cross-site cookie rules apply).
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 
 export class ApiError extends Error {
   status: number;
