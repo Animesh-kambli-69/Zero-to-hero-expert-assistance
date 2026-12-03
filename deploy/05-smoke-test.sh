@@ -30,9 +30,9 @@ check "Create a task"              201 -X POST "${BASE}/api/tasks" -H 'Content-T
 check "Create a note"              201 -X POST "${BASE}/api/notes" -H 'Content-Type: application/json' -d '{"title":"Smoke note","content":"Cloud Run scales to zero."}'
 check "Create an event"            201 -X POST "${BASE}/api/events" -H 'Content-Type: application/json' -d '{"title":"Smoke event","starts_at":"2030-01-01T10:00"}'
 printf 'Uploaded by the smoke test.\n' > "${FILE}"
-check "Upload a document (bucket)" 201 -F "file=@${FILE};filename=smoke.txt;type=text/plain" "${BASE}/api/documents/upload"
+check "Upload a document"          201 -F "file=@${FILE};filename=smoke.txt;type=text/plain" "${BASE}/api/documents/upload"
 check "List documents"             200 "${BASE}/api/documents"
 check "Logout"                     200 -X POST "${BASE}/api/auth/logout"
 check "Logged out → refused"       401 "${BASE}/api/auth/me"
 
-printf '\n🎉 %s checks passed. Your app works end to end on Cloud Run.\n' "${PASSED}"
+printf '\n🎉 %s checks passed. Your app works end to end at %s.\n' "${PASSED}" "${BASE}"

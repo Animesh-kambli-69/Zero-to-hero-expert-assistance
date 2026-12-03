@@ -14,13 +14,21 @@ By the end of this lab, **your own copy** of Expert Assistant runs on Google Clo
  Cloud Shell ──docker build/push──► Artifact Registry ──► Cloud Run
 ```
 
-You'll use two websites: **Google Cloud** (where the app runs, paid for by your $5 credit) and **MongoDB Atlas** (the database, on its free tier). Everything else happens in **Cloud Shell**, a free Linux terminal in your browser. Your laptop only needs Chrome.
+You'll use two websites: **Google Cloud** (where the app runs, paid for by your $5 credit) and **MongoDB Atlas** (the database, on its free tier). Everything else happens in **Cloud Shell**, a free Linux terminal in your browser.
+
+**What you need:** a laptop with Chrome, a personal Gmail account and your phone (for sign-up checks). **Nothing has to be installed**: Cloud Shell already has Docker, Python, Node and git. If you *do* have Python and Node on your laptop, you can also run the app there (Checkpoint 2b).
+
+| Where the app runs | Database | When |
+|---|---|---|
+| **Your laptop** (optional) | Local MongoDB, installed automatically, or your Atlas cluster | Checkpoint 2b |
+| **Cloud Shell** | Local MongoDB in Docker | Checkpoint 2a |
+| **Google Cloud Run** (the goal) | MongoDB Atlas | Checkpoints 3–9 |
 
 | # | Checkpoint | ⏱ |
 |---|---|---|
 | 0 | Credit redeemed, project created, Cloud Shell open | 10 min |
 | 1 | Free MongoDB Atlas database | 10 min |
-| 2 | Code in Cloud Shell, app running locally | 10 min |
+| 2 | Code in Cloud Shell, app running locally (+ optional on your laptop) | 10 min |
 | 3 | Project set up: APIs, registry, bucket, identities | 5 min |
 | 4 | Secrets stored in Secret Manager | 5 min |
 | 5 | **API live on Cloud Run** | 10 min |
@@ -77,7 +85,9 @@ The app stores users, tasks and notes in MongoDB. Atlas gives you a **free clust
 
 ## Checkpoint 2 · Get the code and run it locally
 
-In **Cloud Shell**:
+### 2a · In Cloud Shell (everyone)
+
+You need the code in Cloud Shell for the deploy steps, so everyone does this part. In **Cloud Shell**:
 
 ```bash
 git clone -b cloud_Workshop_Day3 https://github.com/radheradhe01/Zero-to-hero-expert-assistance.git
@@ -97,6 +107,26 @@ When the logs settle, click **Web Preview (👁) → Change port → 3000 → Ch
 💡 The same containers you just ran are what Cloud Run will run. "Works on my machine" becomes "works everywhere".
 
 ✅ You registered and added a task in the preview.
+
+### 2b · On your own laptop (optional)
+
+Only if your laptop has **Python 3.10+** and **Node.js 20.19+**. No Docker, MongoDB or git needed. Not sure? Skip this part: 2a already ran the app.
+
+1. Download the code as a ZIP: <https://github.com/radheradhe01/Zero-to-hero-expert-assistance/archive/refs/heads/cloud_Workshop_Day3.zip>, then unzip it.
+2. Open a terminal **inside the `local` folder** of what you unzipped:
+   - **Windows:** open the `local` folder in File Explorer, click the address bar, type `cmd`, press Enter.
+   - **macOS:** open Terminal, type `cd ` (with a space), drag the `local` folder onto the window, press Enter.
+3. Run:
+   ```bash
+   npm install
+   npm start
+   ```
+   The first run takes a few minutes: it creates a Python environment, installs packages and **downloads MongoDB for you** (~100 MB). Later runs start in seconds.
+4. When you see **🎉 Expert Assistant is running**, open <http://localhost:3000> and register. Press `Ctrl+C` to stop everything.
+
+Your local data is kept in `local/.data` between runs. **To use your Atlas database instead** of the local one, create a file `backend/.env` containing one line, `MONGODB_URI=` followed by your Atlas connection string, and run `npm start` again.
+
+✅ (optional) The app runs on <http://localhost:3000>.
 
 ---
 
@@ -243,6 +273,10 @@ gcloud run services update-traffic ea-api --region asia-south1 --to-revisions PR
 | `docker: permission denied` / no daemon | The scripts fall back to Cloud Build automatically |
 | Any screen asks for a card | **Stop.** Don't enter one. Call a mentor |
 | Cloud Shell disconnected | Re-open it, `cd Zero-to-hero-expert-assistance`. Your files are kept |
+| **Laptop (2b):** `Python 3.10 or newer not found` | Install Python 3.12 from python.org (Windows: tick **Add python.exe to PATH**), open a **new** terminal. On Windows, if `python` opens the Microsoft Store, install from python.org instead |
+| **Laptop (2b):** `Node.js … is too old` | Install the LTS version from nodejs.org, open a **new** terminal |
+| **Laptop (2b):** `Port 3000/8000 is already in use` | An earlier run is still open. Close that terminal (or `Ctrl+C` in it) and try again |
+| **Laptop (2b):** stuck at "Starting a local MongoDB" | The first run downloads ~100 MB. Wait, or check your internet. A college network may block it: use a phone hotspot, or use Atlas via `backend/.env` |
 
 Logs for any failure: `gcloud run services logs read ea-api --region asia-south1 --limit 50`
 
@@ -285,5 +319,6 @@ Then delete the Atlas cluster in Atlas if you don't want it any more.
 2. Do one full dry run on a fresh project with a credit coupon: Checkpoints 0–8 take about 60–70 minutes for a first-timer.
 3. Atlas sometimes changes its sign-up screens. Re-check Checkpoint 1 the week before.
 4. Have mentors run `./deploy/07-cost-check.sh` on any laptop where someone is worried about cost.
-5. Run it locally on your own machine: `docker compose up --build`, then open <http://localhost:3000>.
+5. Run it locally on your own machine: `cd local && npm install && npm start` (Python + Node only), or `docker compose up --build` if you have Docker. Then open <http://localhost:3000>.
+6. Test 2b on at least one **Windows** laptop before the event: the local runner was tested on macOS only.
 </details>
