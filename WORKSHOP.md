@@ -118,11 +118,9 @@ The app stores users, tasks and notes in MongoDB. Atlas gives you a **free clust
 You need the code in Cloud Shell for the deploy steps, so everyone does this part. In **Cloud Shell**:
 
 ```bash
-git clone -b cloud_Workshop_Day3 https://github.com/radheradhe01/Zero-to-hero-expert-assistance.git
+git clone https://github.com/vcetgdg/Zero-to-hero-expert-assistance.git
 cd Zero-to-hero-expert-assistance
 ```
-
-Keep the `-b cloud_Workshop_Day3` part: the deploy scripts live on that branch.
 
 Run the whole app inside Cloud Shell. This uses a throwaway local database, not Atlas yet:
 
@@ -150,7 +148,7 @@ When the logs settle, click **Web Preview (👁) → Change port → 3000 → Ch
 
 Only if your laptop has **Python 3.10+** and **Node.js 20.19+**. No Docker, MongoDB or git needed. Not sure? Skip this part: 2a already ran the app.
 
-1. Download the code as a ZIP: <https://github.com/radheradhe01/Zero-to-hero-expert-assistance/archive/refs/heads/cloud_Workshop_Day3.zip>, then unzip it.
+1. Download the code as a ZIP: <https://github.com/vcetgdg/Zero-to-hero-expert-assistance/archive/refs/heads/main.zip>, then unzip it.
 2. Open a terminal **inside the `local` folder** of what you unzipped:
    - **Windows:** open the `local` folder in File Explorer, click the address bar, type `cmd`, press Enter.
    - **macOS:** open Terminal, type `cd ` (with a space), drag the `local` folder onto the window, press Enter.
@@ -444,7 +442,7 @@ Then delete the Atlas cluster in Atlas if you don't want it any more.
 <summary><b>For organisers: before the event</b></summary>
 
 1. Run `./deploy/08-show-proof.sh` on the projector after each checkpoint: it shows everyone what was created and where to click to see it.
-1. Participants clone `radheradhe01/Zero-to-hero-expert-assistance`, branch `cloud_Workshop_Day3`. Keep that repo public, don't rename or delete the branch, and keep the `git clone -b …` line in Checkpoint 2 matching it if either ever changes.
+1. Participants clone `vcetgdg/Zero-to-hero-expert-assistance`, branch `main`. Keep that repo public, and don't push breaking changes to `main` on the day: participants get whatever `main` holds when they clone. If the repo is ever renamed or moved, update the `git clone` line and the ZIP link in Checkpoint 2.
 2. The credit promo-code link reaches participants through the WhatsApp group: post it there at the start of Checkpoint 0, together with the link to this guide.
 3. Do one full dry run on a fresh project with a credit promo code: Checkpoints 0–8 take about 60–70 minutes for a first-timer.
 4. Atlas sometimes changes its sign-up screens. Re-check Checkpoint 1 the week before.
