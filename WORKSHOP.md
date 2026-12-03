@@ -80,9 +80,11 @@ The app stores users, tasks and notes in MongoDB. Atlas gives you a **free clust
 In **Cloud Shell**:
 
 ```bash
-git clone -b cloud_Workshop_Day3 https://github.com/vcetgdg/Zero-to-hero-expert-assistance.git
+git clone -b cloud_Workshop_Day3 https://github.com/radheradhe01/Zero-to-hero-expert-assistance.git
 cd Zero-to-hero-expert-assistance
 ```
+
+Keep the `-b cloud_Workshop_Day3` part: the deploy scripts live on that branch.
 
 Run the whole app inside Cloud Shell. This uses a throwaway local database, not Atlas yet:
 
@@ -279,7 +281,7 @@ Then delete the Atlas cluster in Atlas if you don't want it any more.
 <details>
 <summary><b>For organisers: before the event</b></summary>
 
-1. Push this branch to the repo participants will clone, and keep the `git clone -b …` line in Checkpoint 2 matching it.
+1. Participants clone `radheradhe01/Zero-to-hero-expert-assistance`, branch `cloud_Workshop_Day3`. Keep that repo public, don't rename or delete the branch, and keep the `git clone -b …` line in Checkpoint 2 matching it if either ever changes.
 2. Do one full dry run on a fresh project with a credit coupon: Checkpoints 0–8 take about 60–70 minutes for a first-timer.
 3. Atlas sometimes changes its sign-up screens. Re-check Checkpoint 1 the week before.
 4. Have mentors run `./deploy/07-cost-check.sh` on any laptop where someone is worried about cost.
